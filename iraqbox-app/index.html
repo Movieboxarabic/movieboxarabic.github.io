@@ -120,16 +120,32 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const P500="https://image.tmdb.org/t/p/w500", P780="https://image.tmdb.org/t/p/w780";
 const posterUrl=p=>p?(p.startsWith("http")?p:P500+p):"";
 const backdropUrl=p=>p?(p.startsWith("http")?p:P780+p):"";
-const FEATURED=[278,157336,155,238,27205,680,1396,66732,1399,60625];
 const cache={};
+const LOAD_TIMEOUT=25000; /* a hung request must never spin forever */
 function load(name){
-  if(!cache[name]) cache[name]=fetch("data/"+name+".json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  if(!cache[name]){
+    const ctl=("AbortController" in window)?new AbortController():null;
+    const timer=ctl?setTimeout(()=>ctl.abort(),LOAD_TIMEOUT):null;
+    cache[name]=fetch("data/"+name+".json",ctl?{signal:ctl.signal}:undefined)
+      .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+      .catch(e=>{delete cache[name];throw e}) /* failed load leaves no poisoned cache: retry refetches */
+      .finally(()=>{if(timer)clearTimeout(timer)});
+  }
   return cache[name];
 }
 let tab="home", liveCat="الكل", searchQ="";
 const view=$("#view");
 function loading(){view.innerHTML='<div class="loading"><div class="spin"></div>جار تحضير المحتوى...</div>'}
-function fail(e){view.innerHTML='<div class="empty">تعذّر تحميل البيانات. تحقق من الاتصال وحدّث الصفحة.</div>'}
+let retryAction=null;
+function errHtml(msg){
+  return `<div class="empty"><p style="margin-bottom:16px">${msg}</p>
+    <button class="srv" onclick="retryLoad()">إعادة المحاولة</button></div>`;
+}
+function retryLoad(){const fn=retryAction;retryAction=null;if(fn)fn()}
+function fail(e,retryFn){
+  retryAction=retryFn||null;
+  view.innerHTML=errHtml("تعذّر تحميل البيانات — قد يكون الاتصال بطيئاً أو متقطعاً.");
+}
 
 function card(x,kind){
   const p=posterUrl(x.p);
@@ -164,24 +180,19 @@ function renderGrid(el,items,htmlFn){
 async function showHome(){
   loading();
   try{
-    const [movies,series]=await Promise.all([load("movies"),load("series")]);
+    /* home.json is ~8KB: the home screen renders immediately instead of
+       waiting for the full movies+series catalogs (~2.2MB gzipped) */
+    const home=await load("home");
     if(tab!=="home")return;
-    const byId={}; movies.forEach(m=>byId[m.i]=["movie",m]); series.forEach(s=>byId[s.i]=["series",s]);
-    const feat=FEATURED.map(i=>byId[i]).filter(Boolean);
     view.innerHTML=
-      `<h2 class="sec">المميزة</h2><div class="rail">${feat.map(([k,x])=>card(x,k)).join("")}</div>
+      `<h2 class="sec">المميزة</h2><div class="rail">${home.featured.map(x=>card(x,x.k)).join("")}</div>
        <h2 class="sec">أفلام <button onclick="go('movies')">الكل ‹</button></h2>
-       <div class="rail">${movies.slice(0,20).map(m=>card(m,"movie")).join("")}</div>
+       <div class="rail">${home.movies.map(m=>card(m,"movie")).join("")}</div>
        <h2 class="sec">مسلسلات <button onclick="go('series')">الكل ‹</button></h2>
-       <div class="rail">${series.slice(0,20).map(s=>card(s,"series")).join("")}</div>
+       <div class="rail">${home.series.map(s=>card(s,"series")).join("")}</div>
        <h2 class="sec">قنوات مباشرة <button onclick="go('live')">الكل ‹</button></h2>
-       <div id="home-ch" class="loading" style="padding:18px"><div class="spin"></div></div>`;
-    const ch=await load("channels");
-    const el=$("#home-ch"); if(el&&tab==="home"){
-      el.className="rail"; el.style.padding="";
-      el.innerHTML=ch.channels.slice(0,20).map((c,i)=>`<div style="flex:0 0 118px">${chCard(c,i)}</div>`).join("");
-    }
-  }catch(e){fail(e)}
+       <div class="rail">${home.channels.map((c,i)=>`<div style="flex:0 0 118px">${chCard(c,i)}</div>`).join("")}</div>`;
+  }catch(e){if(tab==="home")fail(e,showHome)}
 }
 async function showGrid(kind){
   loading();
@@ -190,7 +201,7 @@ async function showGrid(kind){
     if(tab!==kind)return;
     view.innerHTML=`<h2 class="sec">${kind==="movies"?"الأفلام":"المسلسلات"} <span style="color:var(--mut);font-size:12px">${items.length.toLocaleString("ar")}</span></h2><div class="grid" id="g"></div>`;
     renderGrid($("#g"),items,x=>card(x,kind==="movies"?"movie":"series"));
-  }catch(e){fail(e)}
+  }catch(e){if(tab===kind)fail(e,()=>showGrid(kind))}
 }
 async function showLive(){
   loading();
@@ -202,7 +213,7 @@ async function showLive(){
       <div class="chips">${cats.map(c=>`<button class="chip ${c===liveCat?"on":""}" onclick="setCat(this,'${esc(c).replace(/'/g,"\\'")}')">${esc(c)}</button>`).join("")}</div>
       <div class="grid" id="g"></div>`;
     drawLive(ch);
-  }catch(e){fail(e)}
+  }catch(e){if(tab==="live")fail(e,showLive)}
 }
 function drawLive(ch){
   const items=ch.channels.map((c,i)=>[c,i]).filter(([c])=>liveCat==="الكل"||c.c===liveCat);
@@ -235,7 +246,7 @@ async function runSearch(){
       (m.length?`<h2 class="sec">أفلام</h2><div class="grid">${m.map(x=>card(x,"movie")).join("")}</div>`:"")+
       (s.length?`<h2 class="sec">مسلسلات</h2><div class="grid">${s.map(x=>card(x,"series")).join("")}</div>`:"")+
       (c.length?`<h2 class="sec">قنوات</h2><div class="grid">${c.map(([x,i])=>chCard(x,i)).join("")}</div>`:"");
-  }catch(e){res.innerHTML='<div class="empty">تعذّر البحث الآن</div>'}
+  }catch(e){retryAction=runSearch;res.innerHTML=errHtml("تعذّر تحميل بيانات البحث — قد يكون الاتصال بطيئاً أو متقطعاً.")}
 }
 function go(t){
   tab=t;
@@ -249,8 +260,19 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>go(b.dataset.
 /* ---------- details ---------- */
 let detKind=null,detItem=null,detSeason=1;
 async function openDetails(kind,tmdb){
-  const items=await load(kind==="movie"?"movies":"series");
-  const x=items.find(v=>v.i===tmdb); if(!x)return;
+  $("#det-ttl").textContent="";
+  $("#det-body").innerHTML='<div class="loading"><div class="spin"></div>جار تحضير المحتوى...</div>';
+  $("#details").classList.add("open"); $("#details").scrollTop=0;
+  let x;
+  try{
+    const items=await load(kind==="movie"?"movies":"series");
+    x=items.find(v=>v.i===tmdb);
+  }catch(e){
+    retryAction=()=>openDetails(kind,tmdb);
+    $("#det-body").innerHTML=errHtml("تعذّر تحميل التفاصيل — قد يكون الاتصال بطيئاً أو متقطعاً.");
+    return;
+  }
+  if(!x){$("#det-body").innerHTML='<div class="empty">غير موجود</div>';return}
   detKind=kind; detItem=x; detSeason=1;
   $("#det-ttl").textContent=x.t;
   const b=backdropUrl(x.b),p=posterUrl(x.p);
@@ -268,7 +290,6 @@ async function openDetails(kind,tmdb){
     html+=`<div id="seasons"><div class="loading"><div class="spin"></div>جار تحميل المواسم...</div></div>`;
   }
   $("#det-body").innerHTML=html;
-  $("#details").classList.add("open"); $("#details").scrollTop=0;
   if(kind==="series")drawSeasons();
 }
 async function drawSeasons(){
@@ -280,7 +301,7 @@ async function drawSeasons(){
     el.innerHTML=`<h2 class="sec">المواسم والحلقات</h2>
       <div class="chips">${counts.map((c,i)=>`<button class="chip ${i+1===detSeason?"on":""}" onclick="setSeason(${i+1})">الموسم ${i+1}</button>`).join("")}</div>
       <div class="eps">${Array.from({length:counts[detSeason-1]||0},(_,i)=>`<button class="ep" onclick="playEpisode(${detSeason},${i+1})">${i+1}</button>`).join("")}</div>`;
-  }catch(e){el.innerHTML='<div class="empty">تعذّر تحميل الحلقات</div>'}
+  }catch(e){retryAction=drawSeasons;el.innerHTML=errHtml("تعذّر تحميل الحلقات — قد يكون الاتصال بطيئاً أو متقطعاً.")}
 }
 function setSeason(n){detSeason=n;drawSeasons()}
 function playEpisode(s,e){
@@ -334,8 +355,20 @@ function loadScript(src){
   });
 }
 async function playChannel(idx){
-  const ch=await load("channels");
-  const c=ch.channels[idx]; if(!c)return;
+  openPlayer("جار التحميل...","");
+  $("#pl-servers").innerHTML="";
+  stageMsg('<div class="spin"></div>جار تحضير القناة...');
+  let c;
+  try{
+    const ch=await load("channels");
+    c=ch.channels[idx];
+  }catch(e){
+    retryAction=()=>playChannel(idx);
+    $("#pl-ttl").textContent="تعذّر التحميل";
+    stageMsg('تعذّر تحميل بيانات القنوات — قد يكون الاتصال بطيئاً أو متقطعاً.<br><br><button class="srv" onclick="retryLoad()">إعادة المحاولة</button>');
+    return;
+  }
+  if(!c){stageMsg("قناة غير موجودة.");return}
   openPlayer(c.n,"بعض القنوات قد لا تعمل بالمتصفح بسبب قيود المصدر (CORS أو روابط http) — جرّب سيرفراً آخر إن توفر، أو التطبيق للأندرويد.");
   const row=$("#pl-servers");
   if(!c.s.length){row.innerHTML="";stageMsg("هذه القناة بلا سيرفر متاح من المصدر حالياً.");return}
