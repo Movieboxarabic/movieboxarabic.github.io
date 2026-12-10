@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Iraq Box — أفلام ومسلسلات وقنوات مباشرة</title>
+  <meta name="description" content="حمّل تطبيق Iraq Box للأندرويد: 6,010 أفلام، 4,006 مسلسلات، 1,212,982 حلقة، و676 قناة مباشرة بشعاراتها.">
+  <meta name="theme-color" content="#070708">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Iraq Box — سينما العراق في جيبك">
+  <meta property="og:description" content="أفلام ومسلسلات وقنوات مباشرة في تطبيق عربي واحد للأندرويد.">
+  <meta property="og:image" content="https://movieboxarabic.github.io/iraqbox/logo.svg">
+  <meta property="og:url" content="https://movieboxarabic.github.io/iraqbox/">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <style>
+    :root{
+      --bg:#070708;--bg2:#0d0d10;--panel:rgba(255,255,255,.055);--panel2:rgba(255,255,255,.085);
+      --text:#fff;--muted:#b9b9c2;--soft:#85858f;--red:#f3122e;--red2:#ff465d;--gold:#f4c95d;
+      --line:rgba(255,255,255,.11);--radius:24px;--shadow:0 28px 80px rgba(0,0,0,.55);
+      --font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;
+    }
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);overflow-x:hidden}
+    a{color:inherit;text-decoration:none}img{max-width:100%;display:block}button{font:inherit}
+    .wrap{width:min(1180px,calc(100% - 36px));margin-inline:auto}
+    .glow{position:fixed;inset:0;pointer-events:none;z-index:-2;background:
+      radial-gradient(700px 420px at 85% -5%,rgba(243,18,46,.28),transparent 65%),
+      radial-gradient(620px 420px at 5% 18%,rgba(244,201,93,.12),transparent 65%),
+      linear-gradient(180deg,#0b0b0e 0%,#070708 48%,#09090c 100%)}
+    .gridbg{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:72px 72px;mask-image:linear-gradient(to bottom,black,transparent 72%)}
+    header{position:sticky;top:0;z-index:20;backdrop-filter:blur(18px);background:rgba(7,7,8,.72);border-bottom:1px solid var(--line)}
+    .nav{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.2px;font-size:1.18rem}
+    .brand img{width:46px;height:46px;border-radius:13px;box-shadow:0 8px 28px rgba(243,18,46,.35)}
+    .brand b{color:var(--red2)} .links{display:flex;align-items:center;gap:26px;color:var(--muted);font-weight:700;font-size:.95rem}
+    .links a:hover{color:#fff}.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid transparent;border-radius:999px;padding:13px 22px;font-weight:900;transition:.22s ease;white-space:nowrap}
+    .btn svg{width:20px;height:20px;flex:0 0 auto}.btn-primary{background:linear-gradient(135deg,var(--red2),#c40020);color:white;box-shadow:0 14px 36px rgba(243,18,46,.34)}
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 20px 44px rgba(243,18,46,.45)}
+    .btn-ghost{background:rgba(255,255,255,.06);border-color:var(--line);color:#fff}.btn-ghost:hover{background:rgba(255,255,255,.11);transform:translateY(-2px)}
+    .nav .btn{padding:10px 18px}
+    .hero{padding:76px 0 58px}.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;align-items:center;gap:58px}
+    .eyebrow{display:inline-flex;align-items:center;gap:9px;padding:8px 13px;border:1px solid rgba(244,201,93,.28);background:rgba(244,201,93,.08);color:#ffe2a0;border-radius:999px;font-size:.9rem;font-weight:800}
+    .dot{width:8px;height:8px;border-radius:50%;background:#39e58c;box-shadow:0 0 0 6px rgba(57,229,140,.13)}
+    h1{font-size:clamp(2.75rem,7vw,5.7rem);line-height:1.05;margin:22px 0 18px;letter-spacing:-.035em}
+    h1 .red{color:var(--red2);text-shadow:0 0 42px rgba(243,18,46,.35)}h1 .gold{color:var(--gold)}
+    .lead{color:var(--muted);font-size:clamp(1.05rem,2vw,1.28rem);line-height:1.95;max-width:680px;margin:0}
+    .actions{display:flex;flex-wrap:wrap;gap:13px;margin:32px 0 18px}.actions .btn{padding:16px 26px;font-size:1.02rem}
+    .micro{color:var(--soft);font-size:.92rem;display:flex;flex-wrap:wrap;gap:8px 18px}.micro span:before{content:"✓";color:#39e58c;font-weight:900;margin-inline-end:6px}
+    .phone-wrap{position:relative;display:flex;justify-content:center;min-height:590px}
+    .phone-wrap:before{content:"";position:absolute;width:430px;height:430px;border-radius:50%;background:radial-gradient(circle,rgba(243,18,46,.38),transparent 68%);filter:blur(8px);top:70px}
+    .phone{position:relative;width:min(340px,86vw);aspect-ratio:9/19.2;border:1px solid rgba(255,255,255,.2);border-radius:46px;padding:13px;background:linear-gradient(160deg,#24242a,#08080a 58%);box-shadow:var(--shadow),inset 0 0 0 2px #000;transform:rotate(-2deg)}
+    .screen{height:100%;border-radius:36px;overflow:hidden;background:radial-gradient(420px 300px at 80% 0,rgba(243,18,46,.42),transparent 65%),linear-gradient(180deg,#15151a,#08080a);padding:24px 18px 18px;position:relative}
+    .notch{width:96px;height:25px;background:#000;border-radius:999px;margin:-10px auto 18px}
+    .screen-head{display:flex;justify-content:space-between;align-items:center}.screen-head strong{font-size:1.25rem}.screen-head strong span{color:var(--red2)}
+    .avatar{width:38px;height:38px;border-radius:12px;overflow:hidden}.hero-card{margin-top:22px;border:1px solid var(--line);border-radius:24px;padding:20px;background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.035))}
+    .hero-card img{width:104px;height:104px;border-radius:26px;margin-bottom:15px;box-shadow:0 18px 42px rgba(0,0,0,.45)}
+    .hero-card h2{margin:0 0 7px;font-size:1.55rem}.hero-card p{margin:0;color:var(--muted);line-height:1.75;font-size:.94rem}
+    .playline{display:flex;align-items:center;gap:10px;margin-top:18px}.play{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--red);box-shadow:0 10px 28px rgba(243,18,46,.45)}
+    .bar{height:6px;flex:1;background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:64%;background:linear-gradient(90deg,var(--gold),var(--red2));border-radius:inherit}
+    .rail-title{display:flex;justify-content:space-between;margin:23px 2px 11px;font-weight:900}.rail-title span{color:var(--gold);font-size:.82rem}
+    .rail{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.poster{aspect-ratio:2/3;border-radius:15px;border:1px solid var(--line);padding:11px;display:flex;align-items:flex-end;font-weight:900;font-size:.78rem;line-height:1.35;background:linear-gradient(160deg,rgba(243,18,46,.75),rgba(20,20,25,.95) 72%)}
+    .poster:nth-child(2){background:linear-gradient(160deg,rgba(244,201,93,.78),rgba(20,20,25,.95) 72%)}.poster:nth-child(3){background:linear-gradient(160deg,rgba(40,120,255,.72),rgba(20,20,25,.95) 72%)}
+    .bottom-nav{position:absolute;inset-inline:18px;bottom:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid var(--line);backdrop-filter:blur(14px);text-align:center;color:var(--muted);font-size:.72rem;font-weight:800}
+    .bottom-nav b{color:#fff}.float{position:absolute;z-index:2;padding:13px 16px;border-radius:18px;background:rgba(18,18,22,.86);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:var(--shadow);font-weight:900}
+    .float small{display:block;color:var(--muted);font-weight:700;margin-top:3px}.float.one{top:92px;inset-inline-start:0}.float.two{bottom:92px;inset-inline-end:0}
+    .stats{padding:12px 0 34px}.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .stat{padding:25px 18px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--line);text-align:center}
+    .stat strong{display:block;font-size:clamp(1.65rem,4vw,2.55rem);letter-spacing:-.03em}.stat span{color:var(--muted);font-weight:800}
+    section{padding:74px 0}.section-head{max-width:760px;margin-bottom:34px}.kicker{color:var(--gold);font-weight:900;margin-bottom:10px}
+    h2.title{font-size:clamp(2rem,4.5vw,3.35rem);line-height:1.2;margin:0 0 13px;letter-spacing:-.025em}.section-head p{color:var(--muted);line-height:1.9;font-size:1.06rem;margin:0}
+    .features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.feature{padding:27px;border-radius:var(--radius);background:linear-gradient(160deg,var(--panel2),rgba(255,255,255,.028));border:1px solid var(--line);transition:.22s}
+    .feature:hover{transform:translateY(-4px);border-color:rgba(255,70,93,.42)}.icon{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;background:rgba(243,18,46,.13);color:#ff7285;margin-bottom:19px}
+    .icon svg{width:27px;height:27px}.feature h3{margin:0 0 9px;font-size:1.18rem}.feature p{margin:0;color:var(--muted);line-height:1.85}
+    .channels{border-block:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012))}
+    .channel-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:stretch}
+    .live-card{border-radius:30px;padding:32px;background:radial-gradient(520px 300px at 90% 0,rgba(243,18,46,.38),transparent 65%),linear-gradient(150deg,#19191f,#0b0b0e);border:1px solid var(--line);overflow:hidden;position:relative}
+    .live-badge{display:inline-flex;gap:8px;align-items:center;color:#ffb4bd;font-weight:900}.live-badge i{width:9px;height:9px;border-radius:50%;background:var(--red2);box-shadow:0 0 0 7px rgba(243,18,46,.14);animation:pulse 1.8s infinite}
+    @keyframes pulse{50%{box-shadow:0 0 0 12px rgba(243,18,46,0)}}
+    .live-card h3{font-size:2.15rem;margin:17px 0 12px}.live-card p{color:var(--muted);line-height:1.9;margin:0;max-width:560px}
+    .quality{display:flex;flex-wrap:wrap;gap:9px;margin-top:25px}.quality span{padding:9px 13px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:900}
+    .cats{display:grid;grid-template-columns:1fr 1fr;gap:13px}.cat{padding:21px;border-radius:22px;background:var(--panel);border:1px solid var(--line)}
+    .cat strong{display:block;font-size:1.08rem;margin-bottom:6px}.cat span{color:var(--muted);line-height:1.7;font-size:.94rem}
+    .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:step}.step{position:relative;padding:30px 26px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--line)}
+    .step:before{counter-increment:step;content:counter(step);width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--gold),#c98b18);color:#171106;font-size:1.25rem;font-weight:1000;margin-bottom:20px}
+    .step h3{margin:0 0 9px}.step p{color:var(--muted);line-height:1.85;margin:0}
+    .cta{padding:28px 0 82px}.cta-box{position:relative;overflow:hidden;border-radius:34px;padding:48px;border:1px solid rgba(255,70,93,.35);background:radial-gradient(620px 340px at 88% 0,rgba(243,18,46,.42),transparent 65%),linear-gradient(145deg,#1a1a20,#0a0a0d);display:grid;grid-template-columns:1fr auto;gap:34px;align-items:center}
+    .cta-box h2{font-size:clamp(2rem,4vw,3.2rem);margin:0 0 12px}.cta-box p{color:var(--muted);line-height:1.9;margin:0;max-width:650px}
+    .cta-logo{width:150px;height:150px;border-radius:36px;box-shadow:var(--shadow);transform:rotate(3deg)}
+    footer{border-top:1px solid var(--line);padding:34px 0 42px;color:var(--soft)} .foot{display:flex;justify-content:space-between;gap:22px;align-items:center;flex-wrap:wrap}
+    .foot .brand{color:#fff;font-size:1rem}.foot .brand img{width:38px;height:38px;border-radius:11px}
+    .reveal{opacity:0;transform:translateY(22px);transition:opacity .65s ease,transform .65s ease}.reveal.visible{opacity:1;transform:none}
+    @media(max-width:900px){.links a:not(.btn){display:none}.hero{padding-top:48px}.hero-grid{grid-template-columns:1fr;gap:38px}.phone-wrap{min-height:560px}.features{grid-template-columns:1fr 1fr}.channel-grid{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.stats-grid{grid-template-columns:1fr 1fr}.cta-box{grid-template-columns:1fr;padding:34px 25px}.cta-logo{width:112px;height:112px}}
+    @media(max-width:560px){.wrap{width:calc(100% - 28px)}.nav{min-height:64px}.brand{font-size:1rem}.brand img{width:40px;height:40px}.nav .btn{padding:9px 13px;font-size:.88rem}.hero{padding:38px 0 42px}h1{font-size:2.72rem}.actions .btn{width:100%}.phone-wrap{min-height:540px}.float{font-size:.84rem;padding:10px 12px}.float.one{inset-inline-start:-2px}.float.two{inset-inline-end:-2px}.features,.cats{grid-template-columns:1fr}.stat{padding:20px 10px}section{padding:56px 0}.live-card{padding:26px 22px}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+  </style>
+</head>
+<body>
+  <div class="glow"></div><div class="gridbg"></div>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#top" aria-label="Iraq Box"><img src="logo.svg" alt="شعار Iraq Box"><span>Iraq <b>Box</b></span></a>
+      <nav class="links" aria-label="التنقل الرئيسي">
+        <a href="#features">المميزات</a><a href="#channels">القنوات</a><a href="#install">التنصيب</a>
+        <a class="btn btn-primary" href="https://github.com/Movieboxarabic/movieboxarabic.github.io/releases/download/iraqbox-v1.3/IraqBox.apk">تنزيل التطبيق</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="wrap hero">
+      <div class="hero-grid">
+        <div>
+          <span class="eyebrow"><span class="dot"></span> الإصدار 1.3 للأندرويد</span>
+          <h1>سينما العراق<br><span class="red">ومباريات العالم</span><br>في <span class="gold">جيبك</span></h1>
+          <p class="lead">تطبيق عربي واحد يجمع الأفلام والمسلسلات والقنوات المباشرة، مع سيرفرات متعددة لكل عمل، مانع إعلانات داخل مشغّل الأفلام، وبحث سريع ومفضلة ومتابعة مشاهدة.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="https://github.com/Movieboxarabic/movieboxarabic.github.io/releases/download/iraqbox-v1.3/IraqBox.apk">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+              تنزيل Iraq Box APK
+            </a>
+            <a class="btn btn-ghost" href="https://t.me/iraqbox0" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.6 19 19.3c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6L18.5 7c.4-.3-.1-.5-.6-.2L7.6 13.2 3.2 11.8c-1-.3-1-1 .2-1.4l17.3-6.7c.8-.3 1.5.2 1.2.9Z"/></svg>
+              قناة تيليجرام
+            </a>
+          </div>
+          <div class="micro"><span>حجم التطبيق 24MB تقريباً</span><span>أندرويد</span><span>واجهة عربية كاملة</span></div>
+        </div>
+
+        <div class="phone-wrap" aria-label="معاينة تصميم تطبيق Iraq Box">
+          <div class="float one">676 قناة مباشرة<small>كلها بشعاراتها</small></div>
+          <div class="float two">مانع إعلانات<small>داخل مشغّل الأفلام</small></div>
+          <div class="phone"><div class="screen">
+            <div class="notch"></div>
+            <div class="screen-head"><strong>Iraq <span>Box</span></strong><div class="avatar"><img src="logo.svg" alt=""></div></div>
+            <div class="hero-card">
+              <img src="logo.svg" alt="شعار Iraq Box">
+              <h2>شاهد بلا حدود</h2>
+              <p>أفلام ومسلسلات وقنوات رياضية وعربية من مكان واحد.</p>
+              <div class="playline"><span class="play"><svg width="18" height="18" viewBox="0 0 24 24" fill="white" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span><span class="bar"><i></i></span></div>
+            </div>
+            <div class="rail-title">الأكثر مشاهدة <span>الكل</span></div>
+            <div class="rail"><div class="poster">أفلام<br>عالمية</div><div class="poster">مسلسلات<br>مختارة</div><div class="poster">قنوات<br>مباشرة</div></div>
+            <div class="bottom-nav"><b>الرئيسية</b><span>أفلام</span><span>مسلسلات</span><span>مباشر</span></div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap stats" aria-label="أرقام محتوى Iraq Box">
+      <div class="stats-grid">
+        <div class="stat reveal"><strong data-count="6010">6,010</strong><span>فيلم</span></div>
+        <div class="stat reveal"><strong data-count="4006">4,006</strong><span>مسلسل</span></div>
+        <div class="stat reveal"><strong data-count="1212982">1,212,982</strong><span>حلقة</span></div>
+        <div class="stat reveal"><strong data-count="676">676</strong><span>قناة مباشرة</span></div>
+      </div>
+    </div>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head reveal"><div class="kicker">تجربة مشاهدة متكاملة</div><h2 class="title">كل ما تحتاجه، بدون تعقيد</h2><p>صُمم Iraq Box ليصل بك إلى المشاهدة بسرعة: اختر العمل، بدّل السيرفر عند الحاجة، وتابع من حيث توقفت.</p></div>
+        <div class="features">
+          <article class="feature reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg></div><h3>سيرفرات متعددة</h3><p>لكل فيلم وحلقة أكثر من سيرفر، مع تبديل سريع إذا ضعف أحد المصادر أو توقف.</p></article>
+          <article class="feature reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.6 2.9 8.4 7 10 4.1-1.6 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>مانع إعلانات</h3><p>حظر للنوافذ المنبثقة ونطاقات الإعلانات داخل مشغّل الأفلام لتجربة أنظف.</p></article>
+          <article class="feature reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></div><h3>بحث سريع</h3><p>ابحث داخل مكتبة ضخمة من الأفلام والمسلسلات واصل إلى عنوانك خلال ثوانٍ.</p></article>
+          <article class="feature reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7.5-4.6-10-9C.4 8.9 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.4 5c3.4 0 5.2 3.9 3.6 7-2.5 4.4-10 9-10 9Z" transform="scale(.92) translate(1 0)"/></svg></div><h3>المفضلة</h3><p>احفظ أفلامك ومسلسلاتك وقنواتك المفضلة لتعود إليها بنقرة واحدة.</p></article>
+          <article class="feature reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5v6h6"/><path d="M5.5 11a8 8 0 1 1-1 5"/><path d="M12 8v5l3 2"/></svg></div><h3>متابعة المشاهدة</h3><p>أكمل الفيلم أو الحلقة من النقطة التي توقفت عندها دون بحث من جديد.</p></article>
+          <article class="feature reveal"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></div><h3>تصميم عربي كامل</h3><p>واجهة عربية واضحة وسريعة، مصممة للجوال وسهلة على جميع المستخدمين.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="channels" id="channels">
+      <div class="wrap">
+        <div class="section-head reveal"><div class="kicker">البث المباشر</div><h2 class="title">676 قناة، مرتبة وجاهزة</h2><p>قنوات رياضية وعربية وعالمية بشعاراتها وتصنيفات واضحة، من المباريات الكبرى إلى الأخبار والأطفال.</p></div>
+        <div class="channel-grid">
+          <article class="live-card reveal">
+            <span class="live-badge"><i></i> مباشر الآن</span>
+            <h3>beIN SPORTS بأربع جودات</h3>
+            <p>اختر الجودة المناسبة لسرعة اتصالك، إلى جانب قنوات الكاس وMBC وShahid VIP وباقات عربية وعالمية متنوعة.</p>
+            <div class="quality"><span>1080P</span><span>720P</span><span>360P</span><span>244P</span></div>
+          </article>
+          <div class="cats">
+            <article class="cat reveal"><strong>قنوات العراق — 43</strong><span>قنوات عراقية ضمن تصنيف عربي مرتب حسب الدول.</span></article>
+            <article class="cat reveal"><strong>رياضة وباقات مميزة</strong><span>beIN SPORTS والكاس وMBC وShahid VIP وWeyyak.</span></article>
+            <article class="cat reveal"><strong>عربية من كل الدول</strong><span>مصر والسعودية والإمارات والأردن ولبنان وسوريا وغيرها.</span></article>
+            <article class="cat reveal"><strong>عالمية وعائلية</strong><span>قنوات فرنسية وتركية، أطفال، وأخبار على مدار الساعة.</span></article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <div class="section-head reveal"><div class="kicker">ابدأ خلال دقيقة</div><h2 class="title">تنصيب Iraq Box بثلاث خطوات</h2><p>لأن التطبيق يُوزع بصيغة APK مباشرة، قد يطلب أندرويد تأكيداً بسيطاً قبل التنصيب.</p></div>
+        <div class="steps">
+          <article class="step reveal"><h3>نزّل ملف APK</h3><p>اضغط زر التنزيل في هذه الصفحة واحفظ ملف IraqBox.apk على هاتفك.</p></article>
+          <article class="step reveal"><h3>اسمح بالمصادر غير المعروفة</h3><p>عند ظهور التنبيه، فعّل السماح بالتنصيب من المتصفح أو مدير الملفات.</p></article>
+          <article class="step reveal"><h3>نصّب وشاهد</h3><p>افتح الملف وأكمل التنصيب، ثم ادخل إلى الأفلام أو المسلسلات أو القنوات مباشرة.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap cta">
+      <div class="cta-box reveal">
+        <div>
+          <h2>جاهز تبدأ المشاهدة؟</h2>
+          <p>نزّل أحدث إصدار من Iraq Box الآن، وتابع قناة تيليجرام للوصول إلى التحديثات والإعلانات أولاً بأول.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="https://github.com/Movieboxarabic/movieboxarabic.github.io/releases/download/iraqbox-v1.3/IraqBox.apk">تنزيل الإصدار 1.3</a>
+            <a class="btn btn-ghost" href="https://t.me/iraqbox0" target="_blank" rel="noopener">انضم إلى القناة</a>
+          </div>
+        </div>
+        <img class="cta-logo" src="logo.svg" alt="شعار تطبيق Iraq Box">
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <a class="brand" href="#top"><img src="logo.svg" alt=""><span>Iraq <b>Box</b></span></a>
+      <span>© <span id="year">2026</span> Iraq Box — جميع الحقوق محفوظة</span>
+      <a href="https://t.me/iraqbox0" target="_blank" rel="noopener">t.me/iraqbox0</a>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('visible'); revealObserver.unobserve(entry.target); } });
+    }, {threshold: .14});
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    const format = n => n.toLocaleString('en-US');
+    const countObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target, target = Number(el.dataset.count);
+        countObserver.unobserve(el);
+        if (reduced) { el.textContent = format(target); return; }
+        const start = performance.now(), duration = 1300;
+        const tick = now => {
+          const p = Math.min((now - start) / duration, 1);
+          el.textContent = format(Math.round(target * (1 - Math.pow(1 - p, 3))));
+          if (p < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    }, {threshold: .45});
+    document.querySelectorAll('[data-count]').forEach(el => countObserver.observe(el));
+  </script>
+</body>
+</html>
