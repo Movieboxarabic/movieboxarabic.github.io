@@ -1,0 +1,46 @@
+name: Publish Iraq Box 1.3 APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/iraqbox-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: iraqbox-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: iraqbox-v1.3
+      APK_URL: https://muse.ai/files/1432797523249005/1193477320297956/tdliu9dgh5mgn1l7swqh1w32/IraqBox.apk
+      APK_SHA256: 1f2197cfc141f00146c0141e6f5b4988398ba5d66990ef8176228b107e259607
+      APK_SIZE: "24464684"
+    steps:
+      - name: Download and verify IraqBox.apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 5 --retry-delay 5 --output IraqBox.apk "$APK_URL"
+          test "$(stat -c%s IraqBox.apk)" = "$APK_SIZE"
+          echo "$APK_SHA256  IraqBox.apk" | sha256sum --check --strict
+
+      - name: Create or update GitHub Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          notes="Iraq Box 1.3 for Android — 6,010 movies, 4,006 series, 1,212,982 episodes, and 676 live channels."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" IraqBox.apk --clobber
+          else
+            gh release create "$TAG" IraqBox.apk --title "Iraq Box 1.3" --notes "$notes"
+          fi
+          gh release view "$TAG" --json url,tagName,assets
