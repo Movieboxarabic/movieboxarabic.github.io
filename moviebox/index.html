@@ -100,67 +100,66 @@ video{width:100%;aspect-ratio:16/9;background:#000}
 </nav>
 
 <script>
-const HOSTS=['api6.aoneroom.com','api5.aoneroom.com','api4.aoneroom.com','api3.aoneroom.com','api4sg.aoneroom.com'];
-let hostIdx=0, token=localStorage.getItem('mb_token')||'';
-const deviceId=localStorage.getItem('mb_device')||(()=>{const d='xxxxxxxxxxxx4xxxyxxxxxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c=='x'?r:(r&0x3|0x8)).toString(16)});localStorage.setItem('mb_device',d);return d})();
+const BASE='https://h5-api.aoneroom.com/wefeed-h5api-bff';
+let jwt=localStorage.getItem('mb_jwt')||'';
 const diagLines=[];
-function log(ok,msg){diagLines.push((ok?'✅ ':'❌ ')+msg);const f=document.getElementById('diagfull');if(f)f.textContent=diagLines.join('\n');}
-function clientInfo(){return JSON.stringify({package_name:'com.community.oneroom',version_name:'4.0.03.1112.13',version_code:50020134,os:'android',os_version:'13',install_ch:'ps',device_id:deviceId,install_store:'ps',gaid:'',brand:'samsung',model:'SM-G991B',system_language:'ar',net:'NETWORK_WIFI',region:'IQ',timezone:'Asia/Baghdad',sp_code:''})}
-async function api(path,opts={}){
-  let lastErr='';
-  for(let i=0;i<HOSTS.length;i++){
-    const host=HOSTS[(hostIdx+i)%HOSTS.length];
-    const url='https://'+host+'/wefeed-mobile-bff/'+path;
-    const t0=Date.now();
-    try{
-      const headers={'Accept':'application/json','Content-Type':'application/json','X-Client-Info':clientInfo(),'X-Client-Build':'50020134'};
-      if(token)headers['x-client-token']=token;
-      const r=await fetch(url,{method:opts.method||'GET',headers,body:opts.body?JSON.stringify(opts.body):undefined});
-      const txt=await r.text();
-      const xu=r.headers.get('x-user');
-      if(xu){try{const u=JSON.parse(xu);if(u.token){token=u.token;localStorage.setItem('mb_token',token);log(true,'visitor token captured from x-user header')}}catch(e){}}
-      let data=null;try{data=JSON.parse(txt)}catch(e){}
-      log(r.ok,host+'/'+path.split('?')[0]+' → '+r.status+' ('+(Date.now()-t0)+'ms, '+txt.length+'B)'+(r.ok?'':' '+txt.slice(0,160)));
-      if(r.ok&&data){hostIdx=(hostIdx+i)%HOSTS.length;return data.data!==undefined?data.data:data;}
-      lastErr=host+' → '+r.status+' '+txt.slice(0,160);
-      if(r.status===403)continue;
-    }catch(e){log(false,host+'/'+path.split('?')[0]+' → network/CORS: '+e.message);lastErr=host+' network/CORS: '+e.message;}
+function log(ok,msg){diagLines.push((ok?'✅ ':'❌ ')+msg);const f=document.getElementById('diagfull');if(f)f.textContent=diagLines.join('
+');}
+async function md5hex(str){
+  // small MD5 (public-domain style implementation) for client token
+  function rl(n,c){return (n<<c)|(n>>>(32-c))}
+  function add(x,y){const l=(x&0xffff)+(y&0xffff),h=(x>>16)+(y>>16)+(l>>16);return (h<<16)|(l&0xffff)}
+  const K=[],S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296);
+  const bytes=new TextEncoder().encode(str);const origLen=bytes.length;
+  const withOne=[...bytes,0x80];while(withOne.length%64!==56)withOne.push(0);
+  const bitLen=origLen*8;for(let i=0;i<8;i++)withOne.push(Math.floor(bitLen/Math.pow(2,8*i))%256);
+  let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+  for(let off=0;off<withOne.length;off+=64){
+    const M=[];for(let i=0;i<16;i++)M[i]=withOne[off+i*4]|(withOne[off+i*4+1]<<8)|(withOne[off+i*4+2]<<16)|(withOne[off+i*4+3]<<24);
+    let A=a0,B=b0,C=c0,D=d0;
+    for(let i=0;i<64;i++){
+      let F,g;
+      if(i<16){F=(B&C)|(~B&D);g=i}else if(i<32){F=(D&B)|(~D&C);g=(5*i+1)%16}
+      else if(i<48){F=B^C^D;g=(3*i+5)%16}else{F=C^(B|~D);g=(7*i)%16}
+      F=add(add(add(F,A),K[i]),M[g]);A=D;D=C;C=B;B=add(B,rl(F,S[i]));
+    }
+    a0=add(a0,A);b0=add(b0,B);c0=add(c0,C);d0=add(d0,D);
   }
-  throw new Error(lastErr||'all hosts failed');
+  return [a0,b0,c0,d0].map(n=>[0,8,16,24].map(s=>((n>>s)&0xff).toString(16).padStart(2,'0')).join('')).join('');
 }
-async function visitorLogin(){
-  try{const d=await api('user-api/visitor-login',{method:'POST',body:{deviceId}});
-    const t=d&&(d.token||d.accessToken||(d.user&&d.user.token));
-    if(t){token=t;localStorage.setItem('mb_token',t);log(true,'visitor-login token ok');}
-  }catch(e){log(false,'visitor-login: '+e.message)}
+async function clientToken(){const e=String(Math.floor(Date.now()/1000));return e+','+(await md5hex(e.split('').reverse().join('')));}
+async function api(path,opts={}){
+  const t0=Date.now();
+  const headers={'Accept':'application/json','Content-Type':'application/json','X-Request-Lang':'ar','X-Client-Info':JSON.stringify({timezone:'Asia/Baghdad'})};
+  if(jwt)headers['Authorization']='Bearer '+jwt;else headers['X-Client-Token']=await clientToken();
+  let r,txt;
+  try{
+    r=await fetch(BASE+path,{method:opts.method||'GET',headers,body:opts.body?JSON.stringify(opts.body):undefined});
+    txt=await r.text();
+  }catch(e){log(false,path.split('?')[0]+' → network/CORS: '+e.message);throw e;}
+  const xu=r.headers.get('x-user');
+  if(xu){try{const u=JSON.parse(xu);if(u.token){jwt=u.token;localStorage.setItem('mb_jwt',jwt);log(true,'guest token captured (x-user)');}}catch(e){}}
+  let data=null;try{data=JSON.parse(txt)}catch(e){}
+  const ok=r.ok&&data&&data.code===0;
+  log(ok,path.split('?')[0]+' → '+r.status+' code='+(data?data.code:'?')+' ('+(Date.now()-t0)+'ms, '+txt.length+'B)'+(ok?'':' '+txt.slice(0,160)));
+  if(!ok){
+    if(data&&/invalid token/i.test(data.message||'')&&jwt&&!opts._retry){
+      jwt='';localStorage.removeItem('mb_jwt');
+      await api('/subject/search-suggest',{method:'POST',body:{keyword:'a',perPage:1}});
+      return api(path,Object.assign({},opts,{_retry:true}));
+    }
+    throw new Error((data&&data.message)||('HTTP '+r.status));
+  }
+  return data.data;
 }
-/* ---- flexible parsing: shapes unverifiable from VM, deep-scan ---- */
-function isSubject(o){return o&&typeof o==='object'&&(o.subjectId||o.subject_id)&& (o.title||o.name)}
-function collectSubjects(node,out=[],seen=new Set()){
-  if(!node||typeof node!=='object')return out;
-  if(Array.isArray(node)){node.forEach(n=>collectSubjects(n,out,seen));return out;}
-  if(isSubject(node)){const id=String(node.subjectId||node.subject_id);if(!seen.has(id)){seen.add(id);out.push(node);}}
-  for(const k in node)if(typeof node[k]==='object')collectSubjects(node[k],out,seen);
-  return out;
-}
-function sectionsOf(data){
-  const secs=[];
-  (function walk(n){
-    if(!n||typeof n!=='object')return;
-    if(Array.isArray(n)){n.forEach(walk);return;}
-    const title=n.title||n.name||n.tabName||n.operatingTitle;
-    const subs=collectSubjects(n.subjects||n.subjectList||n.list||n.items||[]);
-    if(title&&subs.length>=3&&typeof title==='string')secs.push({title,items:subs});
-    for(const k in n)if(typeof n[k]==='object'&&k!=='subjects'&&k!=='subjectList')walk(n[k]);
-  })(data);
-  const seen=new Set();return secs.filter(s=>{if(seen.has(s.title))return false;seen.add(s.title);return true;}).slice(0,12);
-}
-function cover(s){const c=s.cover||s.poster||s.image||s.coverUrl||'';return typeof c==='string'?c:(c.url||'')}
-function sid(s){return String(s.subjectId||s.subject_id||s.id||'')}
+function cover(s){const c=s.cover||s.poster||s.image||'';return typeof c==='string'?c:(c.url||'')}
+function sid(s){return String(s.subjectId||s.id||'')}
 function stitle(s){return s.title||s.name||('#'+sid(s))}
-function card(s){return '<div class="card" onclick="openItem(\''+sid(s)+'\')"><img loading="lazy" src="'+cover(s)+'" onerror="this.style.opacity=.25"><div class="t">'+stitle(s)+'</div><div class="y">'+(s.releaseDate?String(s.releaseDate).slice(0,4):(s.year||''))+(s.imdbRatingValue||s.rate?' <span class="rate">★'+(s.imdbRatingValue||s.rate)+'</span>':'')+'</div></div>'}
+function card(s){return '<div class="card" onclick="openItem(\''+sid(s)+'\')"><img loading="lazy" src="'+cover(s)+'" onerror="this.style.opacity=.25"><div class="t">'+stitle(s)+'</div><div class="y">'+(s.releaseDate?String(s.releaseDate).slice(0,4):'')+(s.imdbRatingValue?' <span class="rate">★'+s.imdbRatingValue+'</span>':'')+'</div></div>'}
 function errBox(el,msg,retryFn){
-  el.innerHTML='<div class="err"><b>ما حمّل المحتوى</b><div class="diag">'+diagLines.slice(-8).join('\n').replace(/</g,'&lt;')+'</div><button class="retry" onclick="'+retryFn+'()">إعادة المحاولة</button></div>';
+  el.innerHTML='<div class="err"><b>ما حمّل المحتوى</b><div class="diag">'+diagLines.slice(-8).join('
+').replace(/</g,'&lt;')+'</div><button class="retry" onclick="'+retryFn+'()">إعادة المحاولة</button></div>';
 }
 /* ---- home ---- */
 let currentTab=0;
@@ -168,97 +167,84 @@ async function loadHome(){
   const home=document.getElementById('home');
   home.innerHTML='<div class="skel"><div></div><div></div><div></div><div></div></div>';
   try{
-    if(!token)await visitorLogin();
-    let data=null;
-    try{data=await api('subject-api/bottom-tab');}catch(e){}
-    const page=await api('tab-operating-page?tabId='+currentTab+'&page=1&perPage=20');
-    const secs=sectionsOf(page);
-    const all=collectSubjects(page);
-    if(!all.length)throw new Error('رد السيرفر بس بدون محتوى معروف الشكل: '+JSON.stringify(page).slice(0,200));
     let html='';
-    const hero=all[0];
-    html+='<div class="hero" onclick="openItem(\''+sid(hero)+'\')"><img src="'+(hero.banner||cover(hero))+'"><div class="cap"><b>'+stitle(hero)+'</b><br><button class="playbtn">▶ شاهِد الآن</button></div></div>';
-    if(secs.length)for(const s of secs)html+='<h2 class="sec">'+s.title+'<small>المزيد ›</small></h2><div class="row">'+s.items.map(card).join('')+'</div>';
-    else html+='<h2 class="sec">مقترح لك</h2><div class="grid">'+all.map(card).join('')+'</div>';
+    if(currentTab===0){
+      const data=await api('/home?host=moviebox01.com');
+      const ops=(data&&data.operatingList)||[];
+      const banner=ops.find(o=>o.type==='BANNER'&&o.banner&&o.banner.items&&o.banner.items.length);
+      if(banner){
+        const it=banner.banner.items[0];const subj=it.subject||it;
+        html+='<div class="hero" onclick="openItem(\''+(it.subjectId||sid(subj))+'\')"><img src="'+((it.image&&it.image.url)||cover(subj))+'"><div class="cap"><b>'+(it.title||stitle(subj))+'</b><br><button class="playbtn">▶ شاهِد الآن</button></div></div>';
+      }
+      for(const sec of ops){
+        const items=(sec.subjects||[]).filter(s=>s.subjectId);
+        if(items.length>=3)html+='<h2 class="sec">'+sec.title+'<small>المزيد ›</small></h2><div class="row">'+items.map(card).join('')+'</div>';
+      }
+    }else{
+      const type=currentTab===1?1:2;
+      const data=await api('/subject/trending?page=1&perPage=30');
+      let items=((data&&data.subjectList)||[]).filter(s=>currentTab===3?true:s.subjectType===type);
+      if(currentTab===3)items=((data&&data.subjectList)||[]).filter(s=>/أنمي|انمي|رسوم|animation/i.test((s.genre||'')+(s.title||'')));
+      if(!items.length)items=(data&&data.subjectList)||[];
+      html+='<h2 class="sec">'+['','أفلام رائجة','مسلسلات رائجة','الرسوم المتحركة'][currentTab]+'</h2><div class="grid">'+items.map(card).join('')+'</div>';
+    }
+    if(!html)throw new Error('رد السيرفر بس بدون محتوى');
     home.innerHTML=html;
   }catch(e){errBox(home,e.message,'loadHome');}
 }
 document.querySelectorAll('#toptabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#toptabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
-  currentTab=b.dataset.tab;show('home');loadHome();
+  currentTab=Number(b.dataset.tab);show('home');loadHome();
 });
 /* ---- search ---- */
 async function search(q,el){
   el.innerHTML='<div class="skel"><div></div><div></div><div></div></div>';
   try{
-    if(!token)await visitorLogin();
-    let data;
-    try{data=await api('subject-api/search/v2',{method:'POST',body:{page:1,perPage:20,keyword:q,subjectType:0}});}
-    catch(e){data=await api('subject-api/search?keyword='+encodeURIComponent(q)+'&page=1&perPage=20');}
-    const res=collectSubjects(data);
-    el.innerHTML='<h2 class="sec">نتائج: '+q+'</h2>'+(res.length?'<div class="grid">'+res.map(card).join('')+'</div>':'<p style="padding:14px;color:var(--muted)">لا نتائج — رد السيرفر: '+JSON.stringify(data).slice(0,200)+'</p>');
+    if(!jwt)await api('/subject/search-suggest',{method:'POST',body:{keyword:q,perPage:5}});
+    const data=await api('/subject/search',{method:'POST',body:{keyword:q,page:1,perPage:30}});
+    const res=(data&&data.items)||[];
+    el.innerHTML='<h2 class="sec">نتائج: '+q+'</h2>'+(res.length?'<div class="grid">'+res.map(card).join('')+'</div>':'<p style="padding:14px;color:var(--muted)">لا نتائج.</p>');
   }catch(e){errBox(el,e.message,'loadHome');}
 }
 function doSearch(){const q=document.getElementById('q').value.trim();if(!q)return;show('search');document.getElementById('q2').value=q;search(q,document.getElementById('searchres'));}
 function doSearch2(){const q=document.getElementById('q2').value.trim();if(q)search(q,document.getElementById('searchres'));}
 /* ---- detail + player ---- */
-let curSubject=null,curSe=1,curEp=1;
-function findStreams(node,out=[]){
-  if(!node||typeof node!=='object')return out;
-  if(Array.isArray(node)){node.forEach(n=>findStreams(n,out));return out;}
-  for(const k in node){
-    const v=node[k];
-    if(typeof v==='string'&&/^https?:\/\//.test(v)&&(/\.(mp4|m3u8|mpd)(\?|$)/.test(v)||/resource|play|stream|url/i.test(k)&&/\.(mp4|m3u8|mpd)/.test(v))){
-      if(!out.some(o=>o.url===v))out.push({url:v,label:node.resolution||node.quality||node.name||node.format||k,se:node.se,ep:node.ep});
-    }else if(typeof v==='object')findStreams(v,out);
-  }
-  return out;
-}
-function findSubs(node,out=[]){
-  if(!node||typeof node!=='object')return out;
-  if(Array.isArray(node)){node.forEach(n=>findSubs(n,out));return out;}
-  const url=node.url||node.captionUrl||node.subtitleUrl;
-  const lan=node.lan||node.language||node.lang||node.lanName;
-  if(url&&lan&&/\.(srt|vtt)/.test(url)&&!out.some(o=>o.url===url))out.push({url,lan:String(lan)});
-  for(const k in node)if(typeof node[k]==='object')findSubs(node[k],out);
-  return out;
-}
+let curSubject=null,curDetailPath='',curSe=0,curEp=1,curSeasons=[];
 async function openItem(id){
   show('detail');
   const d=document.getElementById('detail');
   d.innerHTML='<div class="skel" style="padding-top:16px"><div></div><div></div><div></div></div>';
   window.scrollTo(0,0);
   try{
-    if(!token)await visitorLogin();
-    let info=null;
-    try{info=await api('subject-api/get?subjectId='+id);}catch(e){}
-    const subj=(info&&(info.subject||info))||{};
-    curSubject=Object.assign({subjectId:id},subj);curSe=1;curEp=1;
-    const isSeries=(subj.subjectType===2||subj.type===2||subj.seasonCount>0||subj.episodeCount>0);
-    let html='<img class="backdrop" src="'+(subj.banner||cover(subj))+'">';
+    const data=await api('/detail?subjectId='+id);
+    const subj=(data&&data.subject)||{};
+    curSubject=subj;curDetailPath=subj.detailPath||'';
+    curSeasons=(data&&data.resource&&data.resource.seasons)||[];
+    const isSeries=subj.subjectType===2;
+    curSe=isSeries?(curSeasons.length?curSeasons[0].se:1):0;curEp=1;
+    let html='<img class="backdrop" src="'+cover(subj)+'">';
     html+='<div class="dpad"><h1>'+stitle(subj)+'</h1>';
-    html+='<div class="meta">'+[subj.releaseDate?String(subj.releaseDate).slice(0,4):'',subj.imdbRatingValue?'★ '+subj.imdbRatingValue+' IMDb':'',subj.duration||'',subj.countryName||''].filter(Boolean).join(' • ')+'</div>';
+    const dur=subj.duration?Math.round(subj.duration/60)+' دقيقة':'';
+    html+='<div class="meta">'+[subj.releaseDate?String(subj.releaseDate).slice(0,4):'',subj.imdbRatingValue?'★ '+subj.imdbRatingValue+' IMDb':'',dur,subj.countryName||''].filter(Boolean).join(' • ')+'</div>';
     if(subj.genre)html+='<div>'+String(subj.genre).split(/[,،]/).map(g=>'<span class="chip">'+g.trim()+'</span>').join('')+'</div>';
-    if(subj.description||subj.intro)html+='<p class="plot">'+(subj.description||subj.intro)+'</p>';
+    if(subj.description)html+='<p class="plot">'+subj.description+'</p>';
+    if(subj.subtitles)html+='<div class="meta">ترجمات: '+subj.subtitles+'</div>';
     html+='<button class="playbtn" onclick="playCurrent()">▶ تشغيل</button> ';
     html+='<button class="srv" onclick="toggleList()">+ قائمتي</button>';
     html+='<div id="episodes"></div><div id="playerbox"></div></div>';
     d.innerHTML=html;
-    if(isSeries)renderEpisodes(subj);
+    if(isSeries)renderEpisodes();
   }catch(e){errBox(d,e.message,'loadHome');}
 }
-function renderEpisodes(subj){
+function renderEpisodes(){
   const box=document.getElementById('episodes');if(!box)return;
-  const seasons=subj.seasons||subj.seasonList||[];
-  let epCount=subj.episodeCount||0;
-  if(seasons.length&&seasons[0].episodeCount)epCount=seasons[0].episodeCount;
-  if(!epCount)epCount=20;
   let html='<h2 class="sec" style="margin-right:0">الحلقات</h2>';
-  if(seasons.length>1)html+='<div class="eps">'+seasons.map((s,i)=>'<button class="'+(i===0?'on':'')+'" onclick="setSeason('+(s.season||s.se||i+1)+','+(s.episodeCount||20)+',this)">موسم '+(s.season||s.se||i+1)+'</button>').join('')+'</div>';
-  html+='<div class="eps" id="eplist">'+epButtons(epCount)+'</div>';
+  if(curSeasons.length>1)html+='<div class="eps">'+curSeasons.map((s,i)=>'<button class="'+(s.se===curSe?'on':'')+'" onclick="setSeason('+s.se+','+(s.maxEp||1)+',this)">موسم '+s.se+'</button>').join('')+'</div>';
+  const cur=curSeasons.find(s=>s.se===curSe)||curSeasons[0]||{maxEp:1};
+  html+='<div class="eps" id="eplist">'+epButtons(cur.maxEp||1)+'</div>';
   box.innerHTML=html;
 }
-function epButtons(n){let h='';for(let i=1;i<=Math.min(n,100);i++)h+='<button class="'+(i===curEp?'on':'')+'" onclick="setEp('+i+',this)">'+i+'</button>';return h;}
+function epButtons(n){let h='';for(let i=1;i<=Math.min(n,200);i++)h+='<button class="'+(i===curEp?'on':'')+'" onclick="setEp('+i+',this)">'+i+'</button>';return h;}
 function setSeason(se,count,btn){curSe=se;curEp=1;btn.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');document.getElementById('eplist').innerHTML=epButtons(count);playCurrent();}
 function setEp(ep,btn){curEp=ep;btn.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');playCurrent();}
 async function playCurrent(){
@@ -267,37 +253,48 @@ async function playCurrent(){
   box.innerHTML='<p style="color:var(--muted)">جارٍ جلب سيرفرات التشغيل…</p>';
   saveContinue(curSubject);
   try{
-    let streams=[],subs=[];
-    try{const pi=await api('subject-api/play-info/v2?subjectId='+id+'&se='+curSe+'&ep='+curEp);streams=findStreams(pi);subs=findSubs(pi);}catch(e){}
+    if(!jwt)await api('/subject/search-suggest',{method:'POST',body:{keyword:'a',perPage:1}});
+    const data=await api('/subject/play?subjectId='+id+'&se='+curSe+'&ep='+curEp+'&detailPath='+encodeURIComponent(curDetailPath)+'&streamSignType=1');
+    const streams=[];
+    (data.streams||[]).forEach(s=>streams.push({url:s.url,label:(s.resolutions||'')+'P',kind:'MP4',id:s.id,vip:s.vipLocked||s.vip_locked}));
+    (data.hls||[]).forEach(s=>streams.push({url:s.url,label:(s.resolutions||'')+'P',kind:'HLS',id:s.id,vip:s.vipLocked||s.vip_locked}));
+    (data.dash||[]).forEach(s=>streams.push({url:s.url,label:(s.resolutions||'')+'P',kind:'DASH',id:s.id,vip:s.vipLocked||s.vip_locked}));
+    log(streams.length>0,'play streams='+streams.length+' hasResource='+data.hasResource+' maxRes='+((data.playConfig||{}).maxResolution||''));
     if(!streams.length){
-      const res=await api('subject-api/resource?subjectId='+id+'&se='+curSe+'&ep='+curEp+'&page=1&perPage=20&pagerMode=0');
-      streams=findStreams(res);subs=subs.concat(findSubs(res));
+      box.innerHTML='<div class="note">⚠️ السيرفر رد بس بدون روابط تشغيل لهذا العنوان (hasResource='+data.hasResource+'). ممكن يكون مقيداً بالمنطقة أو يحتاج فتح قفل. صوّر سجل التشخيص من «حسابي» إذا تكرر مع كل العناوين.</div>';
+      return;
     }
-    if(!streams.length)throw new Error('ما رجعت روابط تشغيل من السيرفر');
-    const direct=streams.filter(s=>/\.(mp4|m3u8)(\?|$)/.test(s.url));
-    const dash=streams.filter(s=>/\.mpd(\?|$)/.test(s.url));
     let html='<h2 class="sec" style="margin-right:0">سيرفرات التشغيل</h2>';
-    html+=streams.map((s,i)=>'<span class="srv" onclick="playUrl('+i+',this)">'+(s.label||('سيرفر '+(i+1)))+(/\.mpd/.test(s.url)?' (DASH)':/\.m3u8/.test(s.url)?' (HLS)':' (مباشر)')+'</span>').join('');
+    html+=streams.map((s,i)=>'<span class="srv" onclick="playUrl('+i+',this)">'+s.label+' ('+s.kind+')'+(s.vip?' 👑':'')+'</span>').join('');
     html+='<video id="player" controls playsinline style="margin-top:12px;border-radius:12px"></video>';
-    if(!direct.length&&dash.length)html+='<div class="note">⚠️ هذا العنوان سيرفراته DASH فقط، ومتصفح آيفون ما يشغّل DASH أصلاً (لا MSE بسفاري). جرّب الضغط على السيرفر للتأكد، وإذا ما اشتغل فهاي حدود المتصفح مو المحتوى — بالتطبيق الأصلي يشتغل.</div>';
-    if(subs.length)html+='<div class="meta">ترجمات متوفرة: '+subs.map(s=>s.lan).join('، ')+'</div>';
+    const direct=streams.filter(s=>s.kind!=='DASH');
+    if(!direct.length)html+='<div class="note">⚠️ هذا العنوان DASH فقط، ومتصفح آيفون ما يشغّل DASH. حدود متصفح، مو حكم على المحتوى.</div>';
     box.innerHTML=html;
-    window._streams=streams;window._subs=subs;
+    window._streams=streams;
     const first=direct.length?streams.indexOf(direct[0]):0;
     playUrl(first,box.querySelectorAll('.srv')[first]);
+    loadCaptions(streams[first]);
   }catch(e){errBox(box,e.message,'playCurrent');}
+}
+async function loadCaptions(stream){
+  if(!stream||!stream.id)return;
+  try{
+    const data=await api('/subject/caption?format='+stream.kind+'&id='+stream.id+'&subjectId='+sid(curSubject)+'&detailPath='+encodeURIComponent(curDetailPath));
+    const caps=(data&&(data.captions||data.items||data.list))||(Array.isArray(data)?data:[]);
+    const p=document.getElementById('player');if(!p)return;
+    caps.filter(c=>c.url&&/\.vtt/.test(c.url)).slice(0,6).forEach(c=>{
+      const t=document.createElement('track');t.kind='subtitles';t.label=c.lanName||c.lan||c.language||'sub';t.srclang=String(c.lan||'ar').slice(0,2);t.src=c.url;p.appendChild(t);
+    });
+    if(caps.length)log(true,'captions='+caps.length);
+  }catch(e){log(false,'caption: '+e.message);}
 }
 function playUrl(i,btn){
   const s=window._streams[i];const p=document.getElementById('player');if(!s||!p)return;
   document.querySelectorAll('#playerbox .srv').forEach(b=>b.classList.remove('on'));if(btn)btn.classList.add('on');
-  log(true,'play: '+s.url.slice(0,120));
-  p.innerHTML='';
-  (window._subs||[]).filter(x=>/\.vtt/.test(x.url)).slice(0,4).forEach(x=>{
-    const t=document.createElement('track');t.kind='subtitles';t.label=x.lan;t.srclang=x.lan.slice(0,2);t.src=x.url;p.appendChild(t);
-  });
+  log(true,'play '+s.kind+' '+s.label+': '+String(s.url).slice(0,100));
   p.src=s.url;
   p.play().catch(e=>log(false,'player refused: '+e.message));
-  p.onerror=()=>log(false,'playback error: '+s.url.slice(0,100));
+  p.onerror=()=>log(false,'playback error '+s.kind+' '+s.label);
 }
 /* ---- local lists ---- */
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}}
@@ -309,7 +306,8 @@ function renderMine(){
   const l=lsGet('mb_list'),c=lsGet('mb_continue');
   document.getElementById('mylist').innerHTML=l.length?'<div class="grid">'+l.map(card).join('')+'</div>':'<p style="padding:0 14px;color:var(--muted)">قائمتك فارغة.</p>';
   document.getElementById('continue').innerHTML=c.length?'<div class="row">'+c.map(card).join('')+'</div>':'<p style="padding:0 14px;color:var(--muted)">ما شاهدت شي بعد.</p>';
-  document.getElementById('diagfull').textContent=diagLines.join('\n')||'لا سجل بعد.';
+  document.getElementById('diagfull').textContent=diagLines.join('
+')||'لا سجل بعد.';
 }
 /* ---- nav ---- */
 function show(v){
