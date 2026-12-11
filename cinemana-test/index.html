@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تجربة محتوى Cinemana-Z</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#000;color:#fff;font-family:system-ui,-apple-system,sans-serif}
+header{padding:16px;text-align:center}h1{margin:0;font-size:22px}.sub{color:#9aa;font-size:13px;margin-top:4px}
+#diag{background:#111;border:1px solid #333;border-radius:12px;margin:0 12px 12px;padding:10px;font-size:12px;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto}
+.ok{color:#49c39c}.bad{color:#ff6b6b}
+.bar{display:flex;gap:8px;padding:0 12px 12px}input{flex:1;background:#16161b;border:1px solid #333;border-radius:10px;color:#fff;padding:12px;font-size:16px}
+button{background:#49c39c;border:0;border-radius:10px;color:#04241a;font-weight:700;padding:0 18px;font-size:15px}
+h2{font-size:17px;margin:18px 12px 8px}
+.row{display:flex;gap:10px;overflow-x:auto;padding:0 12px 6px}
+.card{flex:0 0 110px;cursor:pointer}.card img{width:110px;height:165px;object-fit:cover;border-radius:10px;background:#222;display:block}
+.card .t{font-size:12px;margin-top:5px;line-height:1.35}.card .y{color:#9aa;font-size:11px}
+#detail{padding:0 12px 30px}#detail img{width:130px;border-radius:12px}
+video{width:100%;max-height:60vh;background:#000;border-radius:12px;margin-top:10px}
+.srv{display:inline-block;background:#1e1e26;border:1px solid #49c39c;color:#fff;border-radius:9px;padding:9px 13px;margin:5px 0 0 6px;font-size:13px;cursor:pointer}
+a{color:#49c39c}
+</style>
+</head>
+<body>
+<header><h1>تجربة محتوى Cinemana-Z</h1><div class="sub">صفحة اختبار فقط — المحتوى يجي من سيرفراتهم مباشرة من تلفونك</div></header>
+<div id="diag">جارٍ الاختبار…</div>
+<div class="bar"><input id="q" placeholder="ابحث عن فلم أو مسلسل"><button onclick="search()">بحث</button></div>
+<div id="home"></div>
+<div id="detail"></div>
+<script>
+const BASE='https://cinemana.shabakaty.cc/api/android/';
+const IMG='https://cnth2.shabakaty.cc/';
+const diag=document.getElementById('diag');let lines=[];
+function log(ok,msg){lines.push((ok?'✅ ':'❌ ')+msg);diag.innerHTML=lines.map(l=>'<span class="'+(l.startsWith('✅')?'ok':'bad')+'">'+l.replace(/</g,'&lt;')+'</span>').join('\n');diag.scrollTop=diag.scrollHeight;}
+async function api(path){
+  const url=BASE+path;const t0=Date.now();
+  try{
+    const r=await fetch(url,{headers:{'Accept':'application/json'}});
+    const txt=await r.text();
+    let data=null;try{data=JSON.parse(txt)}catch(e){}
+    log(r.ok,path+' → '+r.status+' ('+(Date.now()-t0)+'ms, '+txt.length+'B)'+(r.ok?'':' '+txt.slice(0,120)));
+    return data;
+  }catch(e){log(false,path+' → فشل شبكة/CORS: '+e.message);return null;}
+}
+function title(v){return v.ar_title||v.en_title||v.custom_ar_title||v.custom_en_title||('#'+v.nb)}
+function poster(v){const p=v.imgMediumThumbObjUrl||v.imgThumbObjUrl||v.imgObjUrl||'';return p.startsWith('http')?p:IMG+p.replace(/^\//,'')}
+function cards(list){
+  return '<div class="row">'+(list||[]).map(v=>'<div class="card" onclick="openItem(\''+v.nb+'\')"><img loading="lazy" src="'+poster(v)+'" onerror="this.style.opacity=.25"><div class="t">'+title(v)+'</div><div class="y">'+(v.year||'')+(v.rate?' ★'+v.rate:'')+'</div></div>').join('')+'</div>';
+}
+async function loadHome(){
+  const home=document.getElementById('home');
+  const banner=await api('banner/level/0');
+  if(Array.isArray(banner)&&banner.length)home.innerHTML+='<h2>المميزة</h2>'+cards(banner);
+  const newly=await api('newlyVideosItems/level/0/offset/12/');
+  if(Array.isArray(newly)&&newly.length)home.innerHTML+='<h2>أُضيف مؤخراً</h2>'+cards(newly);
+  const groups=await api('videoGroups/lang/ar/level/0');
+  if(groups&&Array.isArray(groups.groups))for(const g of groups.groups.slice(0,8)){
+    if(g.content&&g.content.length)home.innerHTML+='<h2>'+(g.title||'قسم')+'</h2>'+cards(g.content);
+  }
+  if(!home.innerHTML)home.innerHTML='<h2>الرئيسية ما حمّلت — شوف سجل الاختبار فوق وصوّره</h2>';
+}
+async function search(){
+  const q=document.getElementById('q').value.trim();if(!q)return;
+  const res=await api('AdvancedSearch?videoTitle='+encodeURIComponent(q)+'&page=0&level=0');
+  document.getElementById('home').innerHTML='<h2>نتائج البحث: '+q+'</h2>'+(Array.isArray(res)&&res.length?cards(res):'<div style="padding:0 12px;color:#9aa">لا نتائج / ما رد السيرفر</div>');
+  window.scrollTo(0,0);
+}
+async function openItem(id){
+  const d=document.getElementById('detail');d.innerHTML='<h2>جارٍ التحميل…</h2>';d.scrollIntoView({behavior:'smooth'});
+  const info=await api('allVideoInfo/id/'+id);
+  const files=await api('transcoddedFiles/id/'+id);
+  let html='';
+  if(info&&info.nb){
+    html+='<h2>'+title(info)+'</h2><img src="'+poster(info)+'"><p style="color:#ccc;line-height:1.7">'+(info.ar_content||info.en_content||'')+'</p>';
+    html+='<div style="color:#9aa;font-size:13px">'+(info.year||'')+(info.rate?' ★'+info.rate:'')+'</div>';
+  }
+  if(Array.isArray(files)&&files.length){
+    html+='<h2>سيرفرات التشغيل — اضغط للتشغيل</h2>'+files.map((f,i)=>'<span class="srv" onclick="play(\''+(f.videoUrl||'').replace(/'/g,"\\'")+'\')">'+(f.name||f.resolution||('سيرفر '+(i+1)))+'</span>').join('');
+    html+='<video id="player" controls playsinline></video>';
+  }else html+='<p style="color:#ff6b6b">لا سيرفرات تشغيل رجعت من السيرفر</p>';
+  d.innerHTML=html||'<h2>التفاصيل ما حمّلت — شوف سجل الاختبار</h2>';
+}
+function play(url){
+  const p=document.getElementById('player');if(!p||!url)return;
+  log(true,'تشغيل: '+url.slice(0,110));
+  p.src=url;p.play().catch(e=>log(false,'المشغّل رفض: '+e.message));
+  p.onerror=()=>log(false,'خطأ تشغيل — الرابط ما اشتغل بالمتصفح');
+}
+loadHome();
+</script>
+</body>
+</html>
